@@ -13,8 +13,8 @@ const bridge = spawn('node', [bridgePath], {
     env: {
         ...process.env,
         AMQP_URL: 'amqp://mcp:discovery@localhost:5672',
-        SERVER_QUEUE_PREFIX: 'mcp.discovery',
-        EXCHANGE_NAME: 'mcp.notifications',
+        SERVER_QUEUE_PREFIX: 'mcp-open-discovery.discovery',
+        EXCHANGE_NAME: 'mcp-open-discovery.notifications',
         SERVER_ID: 'test-client'
     },
     stdio: ['pipe', 'pipe', 'pipe']

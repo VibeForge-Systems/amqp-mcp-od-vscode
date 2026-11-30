@@ -29,6 +29,6 @@ labels: bug
 - Extension version:
 - Node.js version:
 - AMQP broker:
-- OpenMCP Discovery server version:
+- MCP Open Discovery server version:
 
 ## Additional Context

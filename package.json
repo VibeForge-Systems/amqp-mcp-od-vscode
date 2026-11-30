@@ -80,15 +80,21 @@
                 "default": true
               }
             },
-            "required": ["id", "name", "amqpUrl", "serverQueuePrefix", "exchangeName"]
+            "required": [
+              "id",
+              "name",
+              "amqpUrl",
+              "serverQueuePrefix",
+              "exchangeName"
+            ]
           },
           "default": [
             {
               "id": "openMcpDiscovery",
-              "name": "OpenMCP Discovery Server",
+              "name": "MCP Open Discovery Server",
               "amqpUrl": "amqp://mcp:discovery@localhost:5672",
-              "serverQueuePrefix": "mcp.discovery",
-              "exchangeName": "mcp.notifications",
+              "serverQueuePrefix": "mcp-open-discovery.discovery",
+              "exchangeName": "mcp-open-discovery.notifications",
               "enabled": true
             }
           ]
@@ -125,8 +131,10 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-  "compile": "tsc -p ./ && node -e \"require('fs').copyFileSync('src/bridge.js','dist/bridge.js')\"",
-    "watch": "tsc -watch -p ./"
+    "compile": "tsc -p ./ && node -e \"require('fs').copyFileSync('src/bridge.js','dist/bridge.js')\"",
+    "watch": "tsc -watch -p ./",
+    "prepare": "node -e \"const fs=require('fs');if(!fs.existsSync('.git')){process.exit(0)}require('child_process').execFileSync('git',['config','core.hooksPath','.vibeforge/hooks'],{stdio:'inherit'})\"",
+    "gate": ".vibeforge/gate.sh"
   },
   "devDependencies": {
     "@types/vscode": "^1.95.0",

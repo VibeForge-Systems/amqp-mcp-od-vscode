@@ -1,34 +1,11 @@
-<!-- BEGIN UNIFIED BRAND HEADER (copy/paste to other repos) -->
-<div align="center">
-  <p>
-    <h1>VS Code AMQP MCP Bridge</h1>
-  </p>
-  <p>
-    <img src="./mcp-open-discovery-logo-white.png" alt="MCP Open Discovery" width="128" height="128" />
-    <img src="./CodedwithAI-white-transparent.png" alt="Coded with AI" width="128" height="128" />
-  </p>
+# MCP Open Discovery AMQP Bridge for VS Code
 
-  <p><em>Forging Intelligent Systems with Purpose</em></p>
-  <p><strong>Unified launch: MCP Open Discovery • AMQP Transport • VS Code Bridge</strong></p>
-  <p>
-    <a href="https://modelcontextprotocol.io/" target="_blank">Model Context Protocol</a>
-    ·
-    <a href="https://github.com/VibeForge-Systems/mcp-open-discovery" target="_blank">MCP Open Discovery</a>
-    ·
-    <a href="https://github.com/VibeForge-Systems/amqp-mcp-transport" target="_blank">AMQP Transport</a>
-    ·
-    <a href="https://github.com/VibeForge-Systems/amqp-mcp-od-vscode" target="_blank">VS Code AMQP Bridge</a>
-    ·
-    <a href="https://www.linkedin.com/in/toby-schmeling-2200556/" target="_blank">LinkedIn Profile</a>
-  </p>
+Connect VS Code's MCP client to [MCP Open Discovery](https://github.com/VibeForge-Systems/mcp-open-discovery)
+servers over AMQP. Part of the MCP Open Discovery family, with
+[amqp-mcp-transport](https://github.com/VibeForge-Systems/amqp-mcp-transport), the AMQP transport for MCP.
+Maintained by [VibeForge Systems](https://www.vibeforgesystems.com/).
 
-</div>
-<!-- END UNIFIED BRAND HEADER -->
-<p align="center">
-  <em>Connect VS Code's MCP client to AMQP-based MCP Open Discovery servers</em><br/>  
-</p>
-
-A professional VS Code extension that bridges VS Code's built-in MCP client to AMQP-based MCP Open Discovery servers, so you can develop and test your OpenMCP Discovery server directly from VS Code Chat.
+This extension bridges VS Code's built-in MCP client to AMQP-based MCP Open Discovery servers, so you can develop and test your MCP Open Discovery server directly from VS Code Chat.
 
 ## Docs map
 
@@ -62,7 +39,7 @@ This extension creates a transport bridge that:
 ## How It Works
 
 ```
-VS Code MCP Client (stdio) → Bridge Extension → AMQP → Your OpenMCP Discovery Server
+VS Code MCP Client (stdio) → Bridge Extension → AMQP → Your MCP Open Discovery Server
                                      ↓
 VS Code Chat Interface    ←    AMQP Response    ←    Server Response
 ```
@@ -71,7 +48,7 @@ The bridge extension:
 
 - Registers as an MCP Server Definition Provider in VS Code
 - Creates a Node.js bridge process that speaks stdio with VS Code
-- Connects via AMQP to your OpenMCP Discovery server
+- Connects via AMQP to your MCP Open Discovery server
 - Translates between stdio JSON-RPC and AMQP JSON-RPC messages
 
 ## Quick Start
@@ -106,8 +83,8 @@ code --install-extension .\vscode-mcp-open-discovery-amqp-bridge-1.0.1.vsix --fo
       "id": "mcpOpenDiscovery",
       "name": "MCP Open Discovery Server",
       "amqpUrl": "amqp://mcp:discovery@localhost:5672",
-      "serverQueuePrefix": "mcp.discovery",
-      "exchangeName": "mcp.notifications",
+      "serverQueuePrefix": "mcp-open-discovery.discovery",
+      "exchangeName": "mcp-open-discovery.notifications",
       "enabled": true
     }
   ]
@@ -126,7 +103,7 @@ code --install-extension .\vscode-mcp-open-discovery-amqp-bridge-1.0.1.vsix --fo
 - VS Code 1.95.0 or higher
 - Node.js 18+
 - RabbitMQ (or another AMQP 0-9-1 broker) reachable from your machine
-- Your OpenMCP Discovery server connected to the same broker
+- Your MCP Open Discovery server connected to the same broker
 
 ### 1. Install Dependencies
 
@@ -164,7 +141,7 @@ Note: Packaged `.vsix` artifacts should be distributed via GitHub Releases and n
 
 ### 4. Configure Your AMQP Server
 
-Open VS Code settings and configure your OpenMCP Discovery server:
+Open VS Code settings and configure your MCP Open Discovery server:
 
 ```json
 {
@@ -173,8 +150,8 @@ Open VS Code settings and configure your OpenMCP Discovery server:
       "id": "mcpOpenDiscovery",
       "name": "MCP Open Discovery Server",
       "amqpUrl": "amqp://mcp:discovery@localhost:5672",
-      "serverQueuePrefix": "mcp.discovery",
-      "exchangeName": "mcp.notifications",
+      "serverQueuePrefix": "mcp-open-discovery.discovery",
+      "exchangeName": "mcp-open-discovery.notifications",
       "enabled": true
     }
   ]
@@ -187,8 +164,8 @@ Open VS Code settings and configure your OpenMCP Discovery server:
 # Start RabbitMQ (example: Docker Desktop compose)
 docker compose up -d
 
-# Start your OpenMCP Discovery server
-# (Ensure it uses the same queue prefix: "mcp.discovery")
+# Start your MCP Open Discovery server
+# (Ensure it uses the same queue prefix: "mcp-open-discovery.discovery")
 ```
 
 ## Usage
@@ -232,7 +209,7 @@ docker compose up -d
       "name": "Local Discovery Server",
       "amqpUrl": "amqp://localhost:5672",
       "serverQueuePrefix": "local.discovery",
-      "exchangeName": "mcp.local"
+      "exchangeName": "local.notifications"
     },
     {
       "id": "discovery2",
@@ -284,7 +261,7 @@ Each server in the `amqpMcpBridge.servers` array needs:
 1. **Verify queue names** match between bridge and your server
 2. **Check server queue prefix** is correct in configuration
 3. **Monitor AMQP queues** using RabbitMQ management UI (localhost:15672)
-4. **Enable debug logging** in your OpenMCP Discovery server
+4. **Enable debug logging** in your MCP Open Discovery server
 
 ### Fix: Queue mismatch (serverQueuePrefix / exchangeName)
 
@@ -309,11 +286,11 @@ Correct example:
   "amqpMcpBridge.servers": [
     {
       "id": "openmcp-discovery",
-      "name": "OpenMCP Discovery Server",
+      "name": "MCP Open Discovery Server",
       "enabled": true,
       "amqpUrl": "amqp://mcp:discovery@localhost:5672",
-      "serverQueuePrefix": "mcp.discovery",
-      "exchangeName": "mcp.notifications"
+      "serverQueuePrefix": "mcp-open-discovery.discovery",
+      "exchangeName": "mcp-open-discovery.notifications"
     }
   ]
 }
@@ -348,7 +325,7 @@ node .\your-openmcp-server.js
 The bridge works by creating a Node.js child process that:
 
 - Reads JSON-RPC messages from stdin (VS Code MCP client)
-- Forwards them via AMQP to your OpenMCP Discovery server
+- Forwards them via AMQP to your MCP Open Discovery server
 - Receives AMQP responses and writes them to stdout (back to VS Code)
 
 ### Extending the Bridge
@@ -387,12 +364,12 @@ Maintained by VibeForge Systems.
 
 ## Examples
 
-### Example OpenMCP Discovery Server Configuration
+### Example MCP Open Discovery Server Configuration
 
-Your OpenMCP Discovery server should be configured to:
+Your MCP Open Discovery server should be configured to:
 
-- Listen on queue: `mcp.discovery.requests`
-- Use exchange: `mcp.notifications`
+- Listen on queue: `mcp-open-discovery.discovery.requests`
+- Use exchange: `mcp-open-discovery.notifications`
 - Respond to correlation IDs from the bridge
 
 Note: The bridge and server communicate via a bidirectional routing exchange `${exchangeName}.mcp.routing`. The bridge publishes envelopes with `correlationId` and `replyTo` for direct responses.
@@ -411,6 +388,6 @@ Licensed under the Apache License, Version 2.0 — see `LICENSE` and `NOTICE` fo
 
 ## Related
 
-- OpenMCP Discovery — your AMQP MCP server implementation
+- MCP Open Discovery — your AMQP MCP server implementation
 - [VS Code MCP Documentation](https://code.visualstudio.com/api/extension-guides/ai/mcp)
 - [Model Context Protocol](https://modelcontextprotocol.io/)

@@ -6,8 +6,8 @@ let isReady = false;
 const pendingMessages = [];
 
 const AMQP_URL = process.env.AMQP_URL;
-const QUEUE_PREFIX = process.env.SERVER_QUEUE_PREFIX || 'mcp.discovery';
-const EXCHANGE_BASE = process.env.EXCHANGE_NAME || 'mcp.notifications';
+const QUEUE_PREFIX = process.env.SERVER_QUEUE_PREFIX || 'mcp-open-discovery.discovery';
+const EXCHANGE_BASE = process.env.EXCHANGE_NAME || 'mcp-open-discovery.notifications';
 const ROUTING_EXCHANGE = `${EXCHANGE_BASE}.mcp.routing`;
 
 function detectMessageType(msg) {
