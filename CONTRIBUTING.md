@@ -20,6 +20,10 @@ checks before each commit, the full bar before each push. There is no hosted CI,
 Run it yourself with `npm run gate`, or `.vibeforge/gate.sh --explain <check>` to see why a check
 exists.
 
+Tests: `npm test` runs the bridge's unit tests (no broker). Before changing the wire protocol in
+`src/bridge.js`, also run `npm run check:od` against a running MCP Open Discovery server on a local
+broker; the README's Testing section says how.
+
 Run in Extension Development Host via F5.
 
 ## Code Style

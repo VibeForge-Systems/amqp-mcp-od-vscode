@@ -49,7 +49,31 @@ The bridge extension:
 - Registers as an MCP Server Definition Provider in VS Code
 - Creates a Node.js bridge process that speaks stdio with VS Code
 - Connects via AMQP to your MCP Open Discovery server
-- Translates between stdio JSON-RPC and AMQP JSON-RPC messages
+- Carries JSON-RPC between the two unchanged
+
+### Wire compatibility
+
+The bridge speaks the wire contract of
+[amqp-mcp-transport](https://github.com/VibeForge-Systems/amqp-mcp-transport) 1.2.0 and later
+(its `docs/TRANSPORT_CONTRACT.md`), which is what MCP Open Discovery serves:
+
+| | |
+|---|---|
+| Exchange | `<exchangeName>.mcp.routing`, a topic exchange |
+| Message body | the plain JSON-RPC 2.0 message, no envelope |
+| Requests | routing key `mcp.request.<method>` (`/` becomes `.`), published `mandatory`, with the bridge's reply queue in `replyTo` and a `correlationId` |
+| Client notifications | `mcp.client-notification.<method>` |
+| Server notifications | received from `mcp.server-notification.#` |
+| No server bound | the broker returns the request and the bridge answers it at once with JSON-RPC error `-32000`, `data.reason: "no-route"` |
+
+Verified on 2026-12-04 against MCP Open Discovery 1.0.0-beta.1 (amqp-mcp-transport 1.2.0) on
+RabbitMQ 4.4.1: `initialize`, `tools/list` (83 tools) and `tools/call` over the bridge, two VS Code
+windows using the same JSON-RPC ids at once, server notifications, and the no-route answer.
+`npm run check:od` repeats the live part.
+
+Bridges released before this change wrapped each message in an envelope and used
+`mcp.notification.*` keys. Servers on amqp-mcp-transport 1.2.0 or later drop such requests without
+replying, so with an older bridge VS Code waits until it times out.
 
 ## Quick Start
 
@@ -164,8 +188,9 @@ Open VS Code settings and configure your MCP Open Discovery server:
 # Start RabbitMQ (example: Docker Desktop compose)
 docker compose up -d
 
-# Start your MCP Open Discovery server
-# (Ensure it uses the same queue prefix: "mcp-open-discovery.discovery")
+# Start your MCP Open Discovery server with AMQP on, using the same broker and exchange name.
+# From an OD checkout (AMQP_EXCHANGE defaults to mcp-open-discovery.notifications):
+#   TRANSPORT_MODE=amqp AMQP_ENABLED=true AMQP_URL=amqp://<user>:<password>@localhost:5672 node dist-ts/src/main.js
 ```
 
 ## Usage
@@ -258,9 +283,13 @@ Each server in the `amqpMcpBridge.servers` array needs:
 
 ### Message Flow Issues
 
-1. **Verify queue names** match between bridge and your server
-2. **Check server queue prefix** is correct in configuration
-3. **Monitor AMQP queues** using RabbitMQ management UI (localhost:15672)
+1. **Error `-32000` with `data.reason: "no-route"`**: no server is bound to the exchange the bridge
+   publishes to. Check that the server is running and that `exchangeName` matches the server's
+   (`AMQP_EXCHANGE` on MCP Open Discovery).
+2. **No answer at all**: check that the bridge is this version or later. Older bridges sent an
+   envelope that today's servers drop without replying (see [Wire compatibility](#wire-compatibility)).
+3. **Monitor AMQP queues** using the RabbitMQ management UI (localhost:15672): the server's request
+   queue is `<its queue prefix>.requests.<instance id>`, bound to `mcp.request.#`.
 4. **Enable debug logging** in your MCP Open Discovery server
 
 ### Fix: Queue mismatch (serverQueuePrefix / exchangeName)
@@ -298,8 +327,9 @@ Correct example:
 
 Tips:
 
-- Ensure the bridge publishes to `${exchangeName}.mcp.routing`
-- Ensure the server consumes from `${serverQueuePrefix}.requests`
+- The bridge publishes to `${exchangeName}.mcp.routing`; the server must use the same exchange name
+- Routing is by exchange and routing key; `serverQueuePrefix` is recorded for reference and does not
+  change where requests go
 - Verify via RabbitMQ Management UI (http://localhost:15672)
 
 ### Enable verbose debug logs
@@ -322,31 +352,40 @@ node .\your-openmcp-server.js
 
 ### Architecture
 
-The bridge works by creating a Node.js child process that:
+The bridge works by creating a Node.js child process (`src/bridge.js`, copied to `dist/bridge.js` by
+`npm run compile`) that:
 
 - Reads JSON-RPC messages from stdin (VS Code MCP client)
 - Forwards them via AMQP to your MCP Open Discovery server
-- Receives AMQP responses and writes them to stdout (back to VS Code)
+- Receives AMQP responses and server notifications and writes them to stdout (back to VS Code)
+- Exits when the broker connection closes, so VS Code sees the server stop
 
 ### Extending the Bridge
 
 To add features:
 
 1. Modify `src/amqpMcpProvider.ts` for server registration logic
-2. Update the `getBridgeScript()` method for protocol changes
+2. Change the wire protocol only in `src/bridge.js`, and keep it to amqp-mcp-transport's contract;
+   `test/bridge.test.js` pins each rule
 3. Add new configuration options in `package.json`
 
 ### Testing
 
-Test the bridge extension:
-
 ```bash
-# Run in Extension Development Host
-code --extensionDevelopmentPath=/path/to/vscode-amqp-mcp-bridge
+# Unit tests for the wire rules: no broker needed
+npm test
 
-# Test AMQP connectivity
-npm run test-connection
+# Live check against a running MCP Open Discovery server on a local broker
+npm run check:od
+
+# Run in an Extension Development Host
+code --extensionDevelopmentPath=/path/to/amqp-mcp-od-vscode
 ```
+
+`npm run check:od` starts the bridge the way VS Code does and runs `initialize`, `tools/list` and a
+`tools/call`, then checks that a request with no server bound gets the no-route error. It reads
+`AMQP_URL`, `EXCHANGE_NAME` and `OD_CHECK_TOOL` from the environment; the defaults suit a local
+broker with MCP Open Discovery's default exchange.
 
 ## Project Docs
 
@@ -368,11 +407,12 @@ Maintained by VibeForge Systems.
 
 Your MCP Open Discovery server should be configured to:
 
-- Listen on queue: `mcp-open-discovery.discovery.requests`
-- Use exchange: `mcp-open-discovery.notifications`
-- Respond to correlation IDs from the bridge
+- Serve AMQP (`TRANSPORT_MODE` including `amqp`, `AMQP_ENABLED=true`) on the broker in `amqpUrl`
+- Use exchange: `mcp-open-discovery.notifications` (its `AMQP_EXCHANGE`), the bridge's `exchangeName`
 
-Note: The bridge and server communicate via a bidirectional routing exchange `${exchangeName}.mcp.routing`. The bridge publishes envelopes with `correlationId` and `replyTo` for direct responses.
+Note: The bridge and server communicate through the routing exchange `${exchangeName}.mcp.routing`.
+The bridge publishes plain JSON-RPC with `correlationId` and `replyTo`, and the server answers on the
+bridge's reply queue. See [Wire compatibility](#wire-compatibility).
 
 ### Example MCP Commands in VS Code Chat
 

@@ -22,8 +22,9 @@
 #   - The extension inside VS Code. Nothing here starts an Extension Development
 #     Host; activation, the MCP server definition provider and the commands are
 #     exercised only by hand (F5).
-#   - A live broker or a live MCP Open Discovery server. test-bridge.js is a
-#     manual script; the bridge's wire behaviour against today's OD is unverified.
+#   - A live broker or a live MCP Open Discovery server, except by hand:
+#     `live-od` below is stage manual (.vibeforge/gate.sh --only live-od). The
+#     unit tests pin the wire rules; only the live check proves a server agrees.
 #   - Publishing to the VS Code Marketplace or Open VSX. `package` below proves
 #     a .vsix can be built, not that a publish would be accepted.
 #   - A clean checkout. This runs in your working tree; use --pristine for a
@@ -169,6 +170,19 @@ checks:
       catches the same errors without writing dist/.
     run: |
       tsc -p ./ --noEmit
+
+  - id: unit-tests
+    desc: the bridge's wire rules (node --test, no broker)
+    stage: commit
+    why: |
+      The bridge must speak amqp-mcp-transport's wire contract: plain JSON-RPC
+      bodies, mcp.request.<method>, mcp.client-notification.<method>, server
+      notifications from mcp.server-notification.#, a no-route answer for a
+      returned request. It drifted once already: the envelope it sent until
+      2026-12 is dropped unanswered by the servers MCP Open Discovery runs, and
+      nothing noticed. These tests fail on either half of that drift.
+    run: |
+      npm test
 
   - id: secret-scan-staged
     desc: no credential values in what this commit adds
@@ -453,6 +467,20 @@ checks:
       echo "no internal addresses, hostnames, shares or home paths in $(wc -l < "$VF_OUTGOING" | tr -d ' ') outgoing commit(s)"
 
   # --- stage: manual -----------------------------------------------------------
+
+  - id: live-od
+    desc: the bridge against a running MCP Open Discovery server (initialize, tools/list, tools/call, no-route)
+    stage: manual
+    probe: (exec 3<>/dev/tcp/127.0.0.1/5672) 2>/dev/null
+    install: "start RabbitMQ on 127.0.0.1:5672 and MCP Open Discovery with TRANSPORT_MODE=amqp AMQP_ENABLED=true (README, Testing)"
+    timeout: 120
+    why: |
+      The unit tests pin the rules as written; this proves a real server agrees.
+      Run it before changing src/bridge.js's wire handling, and after an OD or
+      amqp-mcp-transport upgrade. AMQP_URL, EXCHANGE_NAME and OD_CHECK_TOOL
+      override its defaults.
+    run: |
+      npm run -s check:od
 
   - id: secret-scan-history
     desc: no credential values anywhere in git history, on any ref
